@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Click &amp; Chime — Interactive UI Soundboard Preview</title>
+<style>
+  :root {
+    --bg: #181521; --card: #242031; --card-hover: #2f2940;
+    --accent: #f5b860; --teal: #76d6c2; --coral: #f28482;
+    --text: #fff7ea; --muted: #aba4c2; --border: #3d3654;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg); color: var(--text); padding: 18px 22px;
+  }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 14px;
+  }
+  h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
+  .controls { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--muted); }
+  .controls label { display: flex; align-items: center; gap: 6px; }
+  input[type=range] { accent-color: var(--accent); cursor: pointer; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .tab {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; font-weight: 600;
+  }
+  .tab.active { background: var(--accent); color: #181521; border-color: var(--accent); }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px;
+  }
+  .pad {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; text-align: left; color: var(--text); cursor: pointer;
+    transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
+  }
+  .pad:hover { background: var(--card-hover); border-color: var(--accent); }
+  .pad:active, .pad.playing { transform: scale(0.97); border-color: var(--teal); background: #2d3442; }
+  .cat { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); font-weight: 700; }
+  .name { font-size: 14px; font-weight: 700; margin: 4px 0; word-break: break-word; }
+  .meta { font-size: 12px; color: var(--muted); }
+  .bar-wrap { margin-top: 12px; background: #12101a; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  canvas { width: 220px; height: 28px; display: block; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Click &amp; Chime — Live Soundboard Preview</h1>
+    <div class="sub">24 free CC0 preview sounds from the 220 WAV + 220 OGG UI SFX Pack · Click any pad to audition</div>
+  </div>
+  <div class="controls">
+    <label>Vol <input id="vol" type="range" min="0.1" max="1" step="0.05" value="0.85"></label>
+    <label>Pitch Var <input id="pitchVar" type="checkbox"></label>
+  </div>
+</header>
+<div class="tabs" id="tabs"></div>
+<div class="grid" id="grid"></div>
+<div class="bar-wrap">
+  <span id="status">Ready — click a sound pad (or press 1–9) to audition. Full pack includes 220 WAV + 220 OGG files.</span>
+  <canvas id="scope" width="220" height="28"></canvas>
+</div>
+<script>
+const SOUNDS = [
+  {
+    "name": "wood_tap_soft_02",
+    "category": "Wood Clicks",
+    "desc": "Soft warm wood button tap (310Hz)",
+    "duration_ms": 80,
+    "ogg": "samples/wood_tap_soft_02.ogg",
+    "wav": "samples/wood_tap_soft_02.wav"
+  },
+  {
+    "name": "wood_click_crisp_04",
+    "category": "Wood Clicks",
+    "desc": "Crisp tactile menu click (420Hz)",
+    "duration_ms": 80,
+    "ogg": "samples/wood_click_crisp_04.ogg",
+    "wav": "samples/wood_click_crisp_04.wav"
+  },
+  {
+    "name": "wood_tap_soft_05",
+    "category": "Wood Clicks",
+    "desc": "Soft warm wood button tap (490Hz)",
+    "duration_ms": 80,
+    "ogg": "samples/wood_tap_soft_05.ogg",
+    "wav": "samples/wood_tap_soft_05.wav"
+  },
+  {
+    "name": "kalimba_note_03",
+    "category": "Cozy Chimes",
+    "desc": "Cozy kalimba UI chime",
+    "duration_ms": 818,
+    "ogg": "samples/kalimba_note_03.ogg",
+    "wav": "samples/kalimba_note_03.wav"
+  },
+  {
+    "name": "celesta_confirm_03",
+    "category": "Cozy Chimes",
+    "desc": "Cozy celesta UI chime",
+    "duration_ms": 883,
+    "ogg": "samples/celesta_confirm_03.ogg",
+    "wav": "samples/celesta_confirm_03.wav"
+  },
+  {
+    "name": "bell_quest_04",
+    "category": "Cozy Chimes",
+    "desc": "Cozy bell UI chime",
+    "duration_ms": 883,
+    "ogg": "samples/bell_quest_04.ogg",
+    "wav": "samples/bell_quest_04.wav"
+  },
+  {
+    "name": "bubble_pop_up_02",
+    "category": "Bubble Pops",
+    "desc": "Smooth cozy bubble pop up",
+    "duration_ms": 183,
+    "ogg": "samples/bubble_pop_up_02.ogg",
+    "wav": "samples/bubble_pop_up_02.wav"
+  },
+  {
+    "name": "bubble_pop_drop_17",
+    "category": "Bubble Pops",
+    "desc": "Smooth cozy bubble pop drop",
+    "duration_ms": 183,
+    "ogg": "samples/bubble_pop_drop_17.ogg",
+    "wav": "samples/bubble_pop_drop_17.wav"
+  },
+  {
+    "name": "bubble_pop_double_21",
+    "category": "Bubble Pops",
+    "desc": "Smooth cozy bubble pop double",
+    "duration_ms": 207,
+    "ogg": "samples/bubble_pop_double_21.ogg",
+    "wav": "samples/bubble_pop_double_21.wav"
+  },
+  {
+    "name": "ui_switch_on_02",
+    "category": "Switches & Toggles",
+    "desc": "Tactile UI toggle (on)",
+    "duration_ms": 180,
+    "ogg": "samples/ui_switch_on_02.ogg",
+    "wav": "samples/ui_switch_on_02.wav"
+  },
+  {
+    "name": "ui_switch_off_11",
+    "category": "Switches & Toggles",
+    "desc": "Tactile UI toggle (off)",
+    "duration_ms": 180,
+    "ogg": "samples/ui_switch_off_11.ogg",
+    "wav": "samples/ui_switch_off_11.wav"
+  },
+  {
+    "name": "ui_switch_slide_20",
+    "category": "Switches & Toggles",
+    "desc": "Tactile UI toggle (slide)",
+    "duration_ms": 180,
+    "ogg": "samples/ui_switch_slide_20.ogg",
+    "wav": "samples/ui_switch_slide_20.wav"
+  },
+  {
+    "name": "reward_chime_01",
+    "category": "Fanfares & Rewards",
+    "desc": "Warm harmonic reward / level-up arpeggio",
+    "duration_ms": 1317,
+    "ogg": "samples/reward_chime_01.ogg",
+    "wav": "samples/reward_chime_01.wav"
+  },
+  {
+    "name": "reward_chime_06",
+    "category": "Fanfares & Rewards",
+    "desc": "Warm harmonic reward / level-up arpeggio",
+    "duration_ms": 1453,
+    "ogg": "samples/reward_chime_06.ogg",
+    "wav": "samples/reward_chime_06.wav"
+  },
+  {
+    "name": "reward_chime_14",
+    "category": "Fanfares & Rewards",
+    "desc": "Warm harmonic reward / level-up arpeggio",
+    "duration_ms": 1453,
+    "ogg": "samples/reward_chime_14.ogg",
+    "wav": "samples/reward_chime_14.wav"
+  },
+  {
+    "name": "ui_cancel_thud_03",
+    "category": "Soft Errors & Cancels",
+    "desc": "Gentle non-harsh UI cancel/error (thud)",
+    "duration_ms": 360,
+    "ogg": "samples/ui_cancel_thud_03.ogg",
+    "wav": "samples/ui_cancel_thud_03.wav"
+  },
+  {
+    "name": "ui_cancel_descend_12",
+    "category": "Soft Errors & Cancels",
+    "desc": "Gentle non-harsh UI cancel/error (descend)",
+    "duration_ms": 464,
+    "ogg": "samples/ui_cancel_descend_12.ogg",
+    "wav": "samples/ui_cancel_descend_12.wav"
+  },
+  {
+    "name": "ui_cancel_descend_18",
+    "category": "Soft Errors & Cancels",
+    "desc": "Gentle non-harsh UI cancel/error (descend)",
+    "duration_ms": 463,
+    "ogg": "samples/ui_cancel_descend_18.ogg",
+    "wav": "samples/ui_cancel_descend_18.wav"
+  },
+  {
+    "name": "retro_coin_01",
+    "category": "Retro 8-Bit UI",
+    "desc": "Crisp retro 8-bit coin sound",
+    "duration_ms": 167,
+    "ogg": "samples/retro_coin_01.ogg",
+    "wav": "samples/retro_coin_01.wav"
+  },
+  {
+    "name": "retro_powerup_04",
+    "category": "Retro 8-Bit UI",
+    "desc": "Crisp retro 8-bit powerup sound",
+    "duration_ms": 270,
+    "ogg": "samples/retro_powerup_04.ogg",
+    "wav": "samples/retro_powerup_04.wav"
+  },
+  {
+    "name": "retro_confirm_15",
+    "category": "Retro 8-Bit UI",
+    "desc": "Crisp retro 8-bit confirm sound",
+    "duration_ms": 201,
+    "ogg": "samples/retro_confirm_15.ogg",
+    "wav": "samples/retro_confirm_15.wav"
+  },
+  {
+    "name": "ui_page_open_02",
+    "category": "Transitions & Paper",
+    "desc": "Soft filtered page open transition",
+    "duration_ms": 273,
+    "ogg": "samples/ui_page_open_02.ogg",
+    "wav": "samples/ui_page_open_02.wav"
+  },
+  {
+    "name": "ui_page_open_08",
+    "category": "Transitions & Paper",
+    "desc": "Soft filtered page open transition",
+    "duration_ms": 299,
+    "ogg": "samples/ui_page_open_08.ogg",
+    "wav": "samples/ui_page_open_08.wav"
+  },
+  {
+    "name": "ui_page_close_16",
+    "category": "Transitions & Paper",
+    "desc": "Soft filtered page close transition",
+    "duration_ms": 238,
+    "ogg": "samples/ui_page_close_16.ogg",
+    "wav": "samples/ui_page_close_16.wav"
+  }
+];
+let audioCtx = null;
+const bufferCache = new Map();
+let activeCat = "All";
+
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+async function loadBuf(s) {
+  if (bufferCache.has(s.name)) return bufferCache.get(s.name);
+  const ctx = getCtx();
+  for (const url of [s.ogg, s.wav]) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const arr = await res.arrayBuffer();
+      const buf = await ctx.decodeAudioData(arr);
+      bufferCache.set(s.name, buf);
+      return buf;
+    } catch (e) {}
+  }
+  return null;
+}
+
+function drawWave(buf) {
+  const c = document.getElementById("scope");
+  const g = c.getContext("2d");
+  g.clearRect(0, 0, c.width, c.height);
+  if (!buf) return;
+  const ch = buf.getChannelData(0);
+  g.strokeStyle = "#76d6c2";
+  g.lineWidth = 1.6;
+  g.beginPath();
+  const step = Math.max(1, Math.floor(ch.length / c.width));
+  for (let x = 0; x < c.width; x++) {
+    const v = ch[x * step] || 0;
+    const y = (1 - v) * (c.height / 2);
+    if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+  g.stroke();
+}
+
+async function playSound(s, el) {
+  const ctx = getCtx();
+  const buf = await loadBuf(s);
+  if (!buf) return;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  if (document.getElementById("pitchVar").checked) {
+    src.playbackRate.value = 0.92 + Math.random() * 0.16;
+  }
+  const gain = ctx.createGain();
+  gain.gain.value = parseFloat(document.getElementById("vol").value);
+  src.connect(gain).connect(ctx.destination);
+  src.start();
+  drawWave(buf);
+  document.getElementById("status").textContent = `Playing: ${s.name} (${s.category}, ${s.duration_ms} ms)`;
+  if (el) {
+    el.classList.add("playing");
+    setTimeout(() => el.classList.remove("playing"), Math.min(450, Math.max(140, s.duration_ms)));
+  }
+}
+
+function render() {
+  const cats = ["All", ...Array.from(new Set(SOUNDS.map(s => s.category)))];
+  const tabs = document.getElementById("tabs");
+  tabs.innerHTML = "";
+  cats.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "tab" + (c === activeCat ? " active" : "");
+    b.textContent = c;
+    b.onclick = () => { activeCat = c; render(); };
+    tabs.appendChild(b);
+  });
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  const list = activeCat === "All" ? SOUNDS : SOUNDS.filter(s => s.category === activeCat);
+  list.forEach(s => {
+    const b = document.createElement("button");
+    b.className = "pad";
+    b.innerHTML = `<div class="cat">${s.category}</div><div class="name">${s.name}</div><div class="meta">${s.desc} · ${s.duration_ms}ms</div>`;
+    b.onclick = () => playSound(s, b);
+    grid.appendChild(b);
+  });
+}
+
+document.addEventListener("keydown", (e) => {
+  const idx = parseInt(e.key, 10);
+  if (idx >= 1 && idx <= 9) {
+    const pads = document.querySelectorAll(".pad");
+    if (pads[idx - 1]) pads[idx - 1].click();
+  }
+});
+
+render();
+</script>
+</body>
+</html>

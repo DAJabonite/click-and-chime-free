@@ -1,817 +1,99 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<link rel="icon" href="data:," />
-<title>Click &amp; Chime — Interactive UI Soundboard Preview</title>
-<style>
-  :root {
-    --bg: #181521;
-    --surface: #12101a;
-    --card: #242031;
-    --card-hover: #2f2940;
-    --accent: #f5b860;
-    --teal: #76d6c2;
-    --coral: #f28482;
-    --text: #fff7ea;
-    --muted: #b8b2d0;
-    --border: #3d3654;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0 auto;
-    max-width: 1240px;
-    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    font-size: 15px;
-    line-height: 1.45;
-    background: var(--bg);
-    color: var(--text);
-    padding: 18px 22px 24px;
-  }
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 14px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 14px;
-  }
-  .brand-block { min-width: 0; flex: 1 1 auto; }
-  h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; line-height: 1.25; }
-  .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
-  .controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px 16px;
-    font-size: 14px;
-    color: var(--muted);
-  }
-  .vol-wrap {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    color: var(--text);
-    font-weight: 600;
-  }
-  input[type=range] {
-    accent-color: var(--accent);
-    cursor: pointer;
-    min-height: 44px;
-    width: 112px;
-  }
-  .form-check {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 6px;
-    cursor: pointer;
-    color: var(--text);
-    font-weight: 600;
-  }
-  .form-check input[type=checkbox] {
-    width: 20px;
-    height: 20px;
-    margin: 0;
-    accent-color: var(--accent);
-    cursor: pointer;
-  }
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 44px;
-    min-width: 44px;
-    padding: 10px 16px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--card);
-    color: var(--text);
-    font-size: 14px;
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-    transition: background 0.12s ease, border-color 0.12s ease;
-  }
-  .btn:hover { background: var(--card-hover); border-color: var(--accent); }
-  .btn:focus-visible,
-  .tab:focus-visible,
-  .pad:focus-visible,
-  .search-input:focus-visible {
-    outline: 2px solid var(--teal);
-    outline-offset: 2px;
-  }
-  .btn-primary {
-    background: var(--accent);
-    color: #181521;
-    border-color: var(--accent);
-    font-weight: 700;
-  }
-  .btn-primary:hover { background: #ffd085; border-color: #ffd085; }
-  .btn-tonal {
-    background: #2b253a;
-    border-color: #534973;
-    color: var(--text);
-  }
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 12px;
-  }
-  .search-box {
-    position: relative;
-    flex: 1 1 260px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .search-input {
-    width: 100%;
-    min-height: 44px;
-    padding: 10px 14px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text);
-    font-size: 15px;
-    font-family: inherit;
-  }
-  .search-input::placeholder { color: var(--muted); }
-  .clear-btn[hidden] { display: none; }
-  .tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 14px;
-  }
-  .tab {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    min-width: 44px;
-    background: var(--card);
-    color: var(--text);
-    border: 1px solid var(--border);
-    padding: 10px 14px;
-    border-radius: 999px;
-    font-size: 14px;
-    cursor: pointer;
-    font-weight: 600;
-    transition: background 0.12s ease, border-color 0.12s ease;
-  }
-  .tab:hover { background: var(--card-hover); border-color: var(--accent); }
-  .tab.active { background: var(--accent); color: #181521; border-color: var(--accent); font-weight: 700; }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 10px;
-  }
-  .pad {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px 16px;
-    min-height: 96px;
-    text-align: left;
-    color: var(--text);
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 6px;
-    transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
-  }
-  .pad:hover { background: var(--card-hover); border-color: var(--accent); }
-  .pad:active, .pad.playing { transform: scale(0.98); border-color: var(--teal); background: #2d3442; }
-  .pad-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; }
-  .cat { font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); font-weight: 700; }
-  .hotkey { font-size: 14px; color: var(--teal); font-weight: 700; }
-  .name { font-size: 16px; font-weight: 700; word-break: break-word; }
-  .meta { font-size: 14px; color: var(--muted); }
-  .empty-state {
-    grid-column: 1 / -1;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    font-size: 15px;
-    color: var(--muted);
-  }
-  .bar-wrap {
-    margin-top: 14px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px 16px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    font-size: 14px;
-    color: var(--muted);
-  }
-  .status-text { flex: 1 1 280px; color: var(--text); font-size: 14px; }
-  .bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-  canvas {
-    width: 240px;
-    max-width: 100%;
-    height: 36px;
-    display: block;
-    background: #181521;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-  }
-  .helper-dialog {
-    width: min(720px, calc(100vw - 24px));
-    max-width: 100%;
-    padding: 0;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: var(--bg);
-    color: var(--text);
-    margin: auto;
-  }
-  .helper-dialog::backdrop { background: rgba(12, 10, 18, 0.78); }
-  .dialog-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 16px 18px;
-    border-bottom: 1px solid var(--border);
-  }
-  .dialog-head h2 { margin: 0; font-size: 18px; }
-  .close-btn {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    font-size: 20px;
-    line-height: 1;
-  }
-  .dialog-body { padding: 16px 18px; font-size: 14px; }
-  .dialog-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-  .helper-hint { color: var(--muted); font-size: 14px; margin: 0 0 12px; overflow-wrap: anywhere; }
-  .code-block {
-    margin: 0 0 14px;
-    padding: 14px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    overflow-x: auto;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 14px;
-    line-height: 1.45;
-    color: #f3efe6;
-    max-height: 320px;
-  }
-  .dialog-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-  .copy-status { color: var(--teal); font-size: 14px; font-weight: 600; }
-
-  @media (max-width: 640px) {
-    body { padding: 12px; }
-    header { flex-direction: column; align-items: stretch; }
-    .brand-block { flex: 0 0 auto; }
-    .controls { justify-content: flex-start; }
-    .grid { grid-template-columns: 1fr; }
-    .bar-wrap { flex-direction: column; align-items: stretch; }
-    .bar-actions { justify-content: flex-start; }
-    canvas { width: 100%; height: 40px; }
-  }
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Click &amp; Chime — Tactile Studio Soundboard (v1.1)</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js" defer></script>
 </head>
 <body>
-<header>
-  <div class="brand-block">
-    <h1>Click &amp; Chime — Live Soundboard Preview</h1>
-    <div class="sub">24 free CC0 preview sounds from the 220 WAV + 220 OGG UI SFX Pack · Click or press 1–9 to audition</div>
-  </div>
-  <div class="controls">
-    <label class="vol-wrap" for="vol">Vol <input id="vol" type="range" min="0.1" max="1" step="0.05" value="0.85"></label>
-    <label class="form-check" for="pitchVar"><input id="pitchVar" type="checkbox"> Pitch Var</label>
-    <button id="openHelpersBtn" class="btn btn-tonal" type="button">Godot / Unity Helpers</button>
-  </div>
-</header>
-
-<section class="toolbar" aria-label="Search sounds">
-  <div class="search-box">
-    <input id="searchInput" class="search-input" type="search" placeholder="Search sounds (e.g. wood, chime, bubble, coin)..." aria-label="Search sounds" />
-    <button id="clearSearchBtn" class="btn clear-btn" type="button" hidden>Clear</button>
-  </div>
-</section>
-
-<nav class="tabs" id="tabs" aria-label="Sound categories"></nav>
-<main class="grid" id="grid"></main>
-
-<section class="bar-wrap" aria-label="Playback status and sample download">
-  <span class="status-text" id="status">Ready — click a sound pad (or press 1–9) to audition. Full pack includes 220 WAV + 220 OGG files.</span>
-  <div class="bar-actions">
-    <a id="dlWav" class="btn" href="samples/wood_tap_soft_02.wav" download>Download WAV</a>
-    <a id="dlOgg" class="btn" href="samples/wood_tap_soft_02.ogg" download>Download OGG</a>
-    <canvas id="scope" width="240" height="36" aria-label="Audio waveform preview"></canvas>
-  </div>
-</section>
-
-<dialog id="helperDialog" class="helper-dialog" aria-labelledby="helperDialogTitle">
-  <div class="dialog-head">
-    <h2 id="helperDialogTitle">Drop-In Engine Helpers</h2>
-    <button id="closeHelpersBtn" class="btn close-btn" type="button" aria-label="Close helper dialog">×</button>
-  </div>
-  <div class="dialog-body">
-    <div class="dialog-tabs">
-      <button id="tabGodot" class="tab active" type="button">Godot 4 (ui_sfx.gd)</button>
-      <button id="tabUnity" class="tab" type="button">Unity (UiSfxPlayer.cs)</button>
+  <header class="studio-header">
+    <div class="brand-block">
+      <div class="title-row">
+        <h1>Click &amp; Chime — Acoustic Studio Soundboard</h1>
+        <span class="version-pill">v1.1 · CC0</span>
+      </div>
+      <p class="sub">24 free CC0 preview samples from the 220 WAV + 220 OGG UI SFX pack · Click or press 1–9</p>
     </div>
-    <p id="helperHint" class="helper-hint"></p>
-    <pre class="code-block"><code id="helperCode"></code></pre>
-    <div class="dialog-foot">
-      <button id="copyCodeBtn" class="btn btn-primary" type="button">Copy Snippet</button>
-      <span id="copyStatus" class="copy-status" role="status" aria-live="polite"></span>
+    <div class="header-actions">
+      <a class="btn btn-primary" href="https://repopreflight.itch.io/click-and-chime-ui-sfx" target="_blank" rel="noopener noreferrer">Get 220-SFX Pack (Free / PWYW)</a>
+      <a class="btn btn-tonal" href="https://github.com/DAJabonite/click-and-chime-free" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+      <button id="openHelpersBtn" class="btn" type="button">Godot / Unity Helpers</button>
     </div>
-  </div>
-</dialog>
+  </header>
 
-<script>
-const SOUNDS = [
-  {
-    "name": "wood_tap_soft_02",
-    "category": "Wood Clicks",
-    "desc": "Soft warm wood button tap (310Hz)",
-    "duration_ms": 80,
-    "ogg": "samples/wood_tap_soft_02.ogg",
-    "wav": "samples/wood_tap_soft_02.wav"
-  },
-  {
-    "name": "wood_click_crisp_04",
-    "category": "Wood Clicks",
-    "desc": "Crisp tactile menu click (420Hz)",
-    "duration_ms": 80,
-    "ogg": "samples/wood_click_crisp_04.ogg",
-    "wav": "samples/wood_click_crisp_04.wav"
-  },
-  {
-    "name": "wood_tap_soft_05",
-    "category": "Wood Clicks",
-    "desc": "Soft warm wood button tap (490Hz)",
-    "duration_ms": 80,
-    "ogg": "samples/wood_tap_soft_05.ogg",
-    "wav": "samples/wood_tap_soft_05.wav"
-  },
-  {
-    "name": "kalimba_note_03",
-    "category": "Cozy Chimes",
-    "desc": "Cozy kalimba UI chime",
-    "duration_ms": 818,
-    "ogg": "samples/kalimba_note_03.ogg",
-    "wav": "samples/kalimba_note_03.wav"
-  },
-  {
-    "name": "celesta_confirm_03",
-    "category": "Cozy Chimes",
-    "desc": "Cozy celesta UI chime",
-    "duration_ms": 883,
-    "ogg": "samples/celesta_confirm_03.ogg",
-    "wav": "samples/celesta_confirm_03.wav"
-  },
-  {
-    "name": "bell_quest_04",
-    "category": "Cozy Chimes",
-    "desc": "Cozy bell UI chime",
-    "duration_ms": 883,
-    "ogg": "samples/bell_quest_04.ogg",
-    "wav": "samples/bell_quest_04.wav"
-  },
-  {
-    "name": "bubble_pop_up_02",
-    "category": "Bubble Pops",
-    "desc": "Smooth cozy bubble pop up",
-    "duration_ms": 183,
-    "ogg": "samples/bubble_pop_up_02.ogg",
-    "wav": "samples/bubble_pop_up_02.wav"
-  },
-  {
-    "name": "bubble_pop_drop_17",
-    "category": "Bubble Pops",
-    "desc": "Smooth cozy bubble pop drop",
-    "duration_ms": 183,
-    "ogg": "samples/bubble_pop_drop_17.ogg",
-    "wav": "samples/bubble_pop_drop_17.wav"
-  },
-  {
-    "name": "bubble_pop_double_21",
-    "category": "Bubble Pops",
-    "desc": "Smooth cozy bubble pop double",
-    "duration_ms": 207,
-    "ogg": "samples/bubble_pop_double_21.ogg",
-    "wav": "samples/bubble_pop_double_21.wav"
-  },
-  {
-    "name": "ui_switch_on_02",
-    "category": "Switches & Toggles",
-    "desc": "Tactile UI toggle (on)",
-    "duration_ms": 180,
-    "ogg": "samples/ui_switch_on_02.ogg",
-    "wav": "samples/ui_switch_on_02.wav"
-  },
-  {
-    "name": "ui_switch_off_11",
-    "category": "Switches & Toggles",
-    "desc": "Tactile UI toggle (off)",
-    "duration_ms": 180,
-    "ogg": "samples/ui_switch_off_11.ogg",
-    "wav": "samples/ui_switch_off_11.wav"
-  },
-  {
-    "name": "ui_switch_slide_20",
-    "category": "Switches & Toggles",
-    "desc": "Tactile UI toggle (slide)",
-    "duration_ms": 180,
-    "ogg": "samples/ui_switch_slide_20.ogg",
-    "wav": "samples/ui_switch_slide_20.wav"
-  },
-  {
-    "name": "reward_chime_01",
-    "category": "Fanfares & Rewards",
-    "desc": "Warm harmonic reward / level-up arpeggio",
-    "duration_ms": 1317,
-    "ogg": "samples/reward_chime_01.ogg",
-    "wav": "samples/reward_chime_01.wav"
-  },
-  {
-    "name": "reward_chime_06",
-    "category": "Fanfares & Rewards",
-    "desc": "Warm harmonic reward / level-up arpeggio",
-    "duration_ms": 1453,
-    "ogg": "samples/reward_chime_06.ogg",
-    "wav": "samples/reward_chime_06.wav"
-  },
-  {
-    "name": "reward_chime_14",
-    "category": "Fanfares & Rewards",
-    "desc": "Warm harmonic reward / level-up arpeggio",
-    "duration_ms": 1453,
-    "ogg": "samples/reward_chime_14.ogg",
-    "wav": "samples/reward_chime_14.wav"
-  },
-  {
-    "name": "ui_cancel_thud_03",
-    "category": "Soft Errors & Cancels",
-    "desc": "Gentle non-harsh UI cancel/error (thud)",
-    "duration_ms": 360,
-    "ogg": "samples/ui_cancel_thud_03.ogg",
-    "wav": "samples/ui_cancel_thud_03.wav"
-  },
-  {
-    "name": "ui_cancel_descend_12",
-    "category": "Soft Errors & Cancels",
-    "desc": "Gentle non-harsh UI cancel/error (descend)",
-    "duration_ms": 464,
-    "ogg": "samples/ui_cancel_descend_12.ogg",
-    "wav": "samples/ui_cancel_descend_12.wav"
-  },
-  {
-    "name": "ui_cancel_descend_18",
-    "category": "Soft Errors & Cancels",
-    "desc": "Gentle non-harsh UI cancel/error (descend)",
-    "duration_ms": 463,
-    "ogg": "samples/ui_cancel_descend_18.ogg",
-    "wav": "samples/ui_cancel_descend_18.wav"
-  },
-  {
-    "name": "retro_coin_01",
-    "category": "Retro 8-Bit UI",
-    "desc": "Crisp retro 8-bit coin sound",
-    "duration_ms": 167,
-    "ogg": "samples/retro_coin_01.ogg",
-    "wav": "samples/retro_coin_01.wav"
-  },
-  {
-    "name": "retro_powerup_04",
-    "category": "Retro 8-Bit UI",
-    "desc": "Crisp retro 8-bit powerup sound",
-    "duration_ms": 270,
-    "ogg": "samples/retro_powerup_04.ogg",
-    "wav": "samples/retro_powerup_04.wav"
-  },
-  {
-    "name": "retro_confirm_15",
-    "category": "Retro 8-Bit UI",
-    "desc": "Crisp retro 8-bit confirm sound",
-    "duration_ms": 201,
-    "ogg": "samples/retro_confirm_15.ogg",
-    "wav": "samples/retro_confirm_15.wav"
-  },
-  {
-    "name": "ui_page_open_02",
-    "category": "Transitions & Paper",
-    "desc": "Soft filtered page open transition",
-    "duration_ms": 273,
-    "ogg": "samples/ui_page_open_02.ogg",
-    "wav": "samples/ui_page_open_02.wav"
-  },
-  {
-    "name": "ui_page_open_08",
-    "category": "Transitions & Paper",
-    "desc": "Soft filtered page open transition",
-    "duration_ms": 299,
-    "ogg": "samples/ui_page_open_08.ogg",
-    "wav": "samples/ui_page_open_08.wav"
-  },
-  {
-    "name": "ui_page_close_16",
-    "category": "Transitions & Paper",
-    "desc": "Soft filtered page close transition",
-    "duration_ms": 238,
-    "ogg": "samples/ui_page_close_16.ogg",
-    "wav": "samples/ui_page_close_16.wav"
-  }
-];
-const HELPERS = {
-  "godot": {
-    "title": "Godot 4 (integrations/godot/ui_sfx.gd)",
-    "hint": "Register ui_sfx.gd as an Autoload (e.g. UiSfx), drop .ogg files into res://audio/ui/, and call UiSfx.play_sfx(\"res://audio/ui/wood_tap_soft_02.ogg\").",
-    "code": "extends Node\n## Lightweight Godot 4 UI Sound Effects Player with subtle pitch randomization.\n## Drop the .ogg files into res://audio/ui/ and register this script as an Autoload.\n\n@export_range(0.0, 0.5, 0.01) var pitch_jitter: float = 0.05\n@export var bus_name: String = \"Master\"\n\nvar _players: Array[AudioStreamPlayer] = []\nvar _next_idx: int = 0\nvar _cache: Dictionary = {}\n\nfunc _ready() -> void:\n\tvar target_bus := bus_name if AudioServer.get_bus_index(bus_name) != -1 else \"Master\"\n\tfor i in range(6):\n\t\tvar p := AudioStreamPlayer.new()\n\t\tp.bus = target_bus\n\t\tadd_child(p)\n\t\t_players.append(p)\n\nfunc play_sfx(resource_path: String, volume_db: float = 0.0, vary_pitch: bool = true) -> void:\n\tif _players.is_empty() or resource_path.is_empty():\n\t\treturn\n\tvar stream: AudioStream = _cache.get(resource_path)\n\tif stream == null:\n\t\tstream = load(resource_path)\n\t\tif stream == null:\n\t\t\tpush_warning(\"UiSfx: missing audio resource: \" + resource_path)\n\t\t\treturn\n\t\t_cache[resource_path] = stream\n\tvar p := _players[_next_idx]\n\t_next_idx = (_next_idx + 1) % _players.size()\n\tp.stream = stream\n\tp.volume_db = volume_db\n\tvar jitter := clampf(pitch_jitter, 0.0, 0.5)\n\tp.pitch_scale = randf_range(1.0 - jitter, 1.0 + jitter) if vary_pitch else 1.0\n\tp.play()\n\nfunc play_random(resource_paths: Array[String], volume_db: float = 0.0, vary_pitch: bool = true) -> void:\n\tif resource_paths.is_empty():\n\t\treturn\n\tplay_sfx(resource_paths[randi() % resource_paths.size()], volume_db, vary_pitch)"
-  },
-  "unity": {
-    "title": "Unity (integrations/unity/UiSfxPlayer.cs)",
-    "hint": "Attach UiSfxPlayer.cs to a UI Manager GameObject (AudioSource added automatically) and call PlayClip(clip) or PlayRandom(clips).",
-    "code": "using UnityEngine;\n\n[RequireComponent(typeof(AudioSource))]\npublic class UiSfxPlayer : MonoBehaviour\n{\n    [Range(0f, 0.5f)]\n    [SerializeField] private float pitchJitter = 0.05f;\n\n    private AudioSource _source;\n\n    private void Awake()\n    {\n        _source = GetComponent<AudioSource>();\n        _source.playOnAwake = false;\n    }\n\n    public void PlayClip(AudioClip clip, float volume = 1f, bool varyPitch = true)\n    {\n        if (clip == null) return;\n        if (_source == null) _source = GetComponent<AudioSource>();\n        float jitter = Mathf.Clamp(pitchJitter, 0f, 0.5f);\n        _source.pitch = varyPitch ? Random.Range(1f - jitter, 1f + jitter) : 1f;\n        _source.PlayOneShot(clip, Mathf.Clamp01(volume));\n    }\n\n    public void PlayRandom(AudioClip[] clips, float volume = 1f, bool varyPitch = true)\n    {\n        if (clips == null || clips.Length == 0) return;\n        PlayClip(clips[Random.Range(0, clips.Length)], volume, varyPitch);\n    }\n}"
-  }
-};
-let audioCtx = null;
-const bufferCache = new Map();
-let activeCat = "All";
-let searchQuery = "";
-let activeHelper = "godot";
+  <section id="transportBay" class="transport-bay" aria-label="Studio audition transport and waveform oscilloscope">
+    <div class="track-readout">
+      <div class="track-title-row">
+        <span class="status-led" aria-hidden="true"></span>
+        <span id="activeName" class="active-name">wood_tap_soft_02</span>
+      </div>
+      <div class="track-meta-row">
+        <span id="activeCat" class="cat-badge-dark">Wood Clicks</span>
+        <span id="activeMeta">85 ms · -1.0 dBFS · 44.1 kHz</span>
+      </div>
+    </div>
 
-function getCtx() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === "suspended") audioCtx.resume();
-  return audioCtx;
-}
+    <div class="transport-btns">
+      <button id="playActiveBtn" class="btn btn-primary" type="button">Play</button>
+      <button id="stopBtn" class="btn btn-bay" type="button">Stop</button>
+    </div>
 
-async function loadBuf(s) {
-  if (bufferCache.has(s.name)) return bufferCache.get(s.name);
-  const ctx = getCtx();
-  for (const url of [s.ogg, s.wav]) {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) continue;
-      const arr = await res.arrayBuffer();
-      const buf = await ctx.decodeAudioData(arr);
-      bufferCache.set(s.name, buf);
-      return buf;
-    } catch (e) {}
-  }
-  return null;
-}
+    <div class="scope-wrap">
+      <canvas id="scope" class="scope-canvas" width="360" height="46" aria-label="Live audio waveform oscilloscope"></canvas>
+    </div>
 
-function drawWave(buf) {
-  const c = document.getElementById("scope");
-  const g = c.getContext("2d");
-  g.clearRect(0, 0, c.width, c.height);
-  if (!buf) return;
-  const ch = buf.getChannelData(0);
-  g.strokeStyle = "#76d6c2";
-  g.lineWidth = 1.6;
-  g.beginPath();
-  const step = Math.max(1, Math.floor(ch.length / c.width));
-  for (let x = 0; x < c.width; x++) {
-    const v = ch[x * step] || 0;
-    const y = (1 - v) * (c.height / 2);
-    if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
-  }
-  g.stroke();
-}
+    <div class="bay-controls">
+      <label class="vol-wrap" for="vol">Vol <input id="vol" class="vol-slider" type="range" min="0.1" max="1" step="0.05" value="0.85" /></label>
+      <label class="form-check" for="pitchVar"><input id="pitchVar" class="pitch-check" type="checkbox" /> Pitch ±6%</label>
+      <div class="dl-group">
+        <a id="dlWav" class="btn btn-bay" href="samples/wood_tap_soft_02.wav" download="wood_tap_soft_02.wav">WAV</a>
+        <a id="dlOgg" class="btn btn-bay" href="samples/wood_tap_soft_02.ogg" download="wood_tap_soft_02.ogg">OGG</a>
+      </div>
+    </div>
+  </section>
 
-function updateSampleLinks(s) {
-  const wavLink = document.getElementById("dlWav");
-  const oggLink = document.getElementById("dlOgg");
-  wavLink.href = s.wav;
-  wavLink.setAttribute("download", s.name + ".wav");
-  wavLink.textContent = "WAV: " + s.name;
-  oggLink.href = s.ogg;
-  oggLink.setAttribute("download", s.name + ".ogg");
-  oggLink.textContent = "OGG: " + s.name;
-}
+  <section class="toolbar" aria-label="Search sounds">
+    <div class="search-box">
+      <input id="searchInput" class="search-input" type="search" placeholder="Search sounds (wood, chime, bubble, retro)..." aria-label="Search sounds" />
+      <button id="clearSearchBtn" class="btn clear-btn" type="button" hidden>Clear</button>
+    </div>
+    <div class="toolbar-hint">
+      <span class="kbd-pill">Keys 1–9</span>
+      <span id="matchCount">24 / 24 samples</span>
+    </div>
+  </section>
 
-async function playSound(s, el) {
-  updateSampleLinks(s);
-  const ctx = getCtx();
-  const buf = await loadBuf(s);
-  if (!buf) {
-    document.getElementById("status").textContent = `Could not decode ${s.name} in this browser.`;
-    return;
-  }
-  const src = ctx.createBufferSource();
-  src.buffer = buf;
-  if (document.getElementById("pitchVar").checked) {
-    src.playbackRate.value = 0.92 + Math.random() * 0.16;
-  }
-  const gain = ctx.createGain();
-  gain.gain.value = parseFloat(document.getElementById("vol").value);
-  src.connect(gain).connect(ctx.destination);
-  src.start();
-  drawWave(buf);
-  document.getElementById("status").textContent = `Playing: ${s.name} (${s.category}, ${s.duration_ms} ms)`;
-  if (el) {
-    el.classList.add("playing");
-    setTimeout(() => el.classList.remove("playing"), Math.min(450, Math.max(140, s.duration_ms)));
-  }
-}
+  <nav class="tabs" id="tabs" aria-label="Sound categories"></nav>
+  <main class="grid" id="grid"></main>
 
-function getCounts() {
-  const counts = new Map();
-  counts.set("All", SOUNDS.length);
-  for (const s of SOUNDS) {
-    counts.set(s.category, (counts.get(s.category) || 0) + 1);
-  }
-  return counts;
-}
+  <footer class="studio-footer">
+    <span>Click &amp; Chime v1.1 · Deterministic Python DSP · 100% CC0 1.0 Public Domain</span>
+    <div class="footer-links">
+      <a href="https://repopreflight.itch.io/click-and-chime-ui-sfx" target="_blank" rel="noopener noreferrer">Full 220-SFX Pack on Itch.io (Free / PWYW)</a>
+      <a href="https://github.com/DAJabonite/click-and-chime-free" target="_blank" rel="noopener noreferrer">GitHub Companion</a>
+    </div>
+  </footer>
 
-function render() {
-  const counts = getCounts();
-  const cats = ["All", ...Array.from(new Set(SOUNDS.map(s => s.category)))];
-  const tabs = document.getElementById("tabs");
-  tabs.innerHTML = "";
-  cats.forEach(c => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "tab" + (c === activeCat ? " active" : "");
-    b.textContent = `${c} (${counts.get(c) || 0})`;
-    b.setAttribute("aria-pressed", c === activeCat ? "true" : "false");
-    b.addEventListener("click", () => { activeCat = c; render(); });
-    tabs.appendChild(b);
-  });
-
-  const q = searchQuery.trim().toLowerCase();
-  const clearBtn = document.getElementById("clearSearchBtn");
-  clearBtn.hidden = q.length === 0;
-
-  const grid = document.getElementById("grid");
-  grid.innerHTML = "";
-  const list = SOUNDS.filter(s => {
-    const catOk = activeCat === "All" || s.category === activeCat;
-    if (!catOk) return false;
-    if (!q) return true;
-    return (
-      s.name.toLowerCase().includes(q) ||
-      s.category.toLowerCase().includes(q) ||
-      s.desc.toLowerCase().includes(q)
-    );
-  });
-
-  if (list.length === 0) {
-    const empty = document.createElement("div");
-    empty.className = "empty-state";
-    const msg = document.createElement("span");
-    msg.textContent = `No preview sounds match "${searchQuery.trim()}" in ${activeCat}.`;
-    const reset = document.createElement("button");
-    reset.type = "button";
-    reset.className = "btn btn-primary";
-    reset.textContent = "Reset filters";
-    reset.addEventListener("click", () => {
-      activeCat = "All";
-      searchQuery = "";
-      document.getElementById("searchInput").value = "";
-      render();
-    });
-    empty.appendChild(msg);
-    empty.appendChild(reset);
-    grid.appendChild(empty);
-    return;
-  }
-
-  list.forEach((s, idx) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "pad";
-
-    const top = document.createElement("div");
-    top.className = "pad-top";
-    const catEl = document.createElement("span");
-    catEl.className = "cat";
-    catEl.textContent = s.category;
-    top.appendChild(catEl);
-
-    if (idx < 9) {
-      const keyEl = document.createElement("span");
-      keyEl.className = "hotkey";
-      keyEl.textContent = `[${idx + 1}]`;
-      top.appendChild(keyEl);
-    }
-
-    const nameEl = document.createElement("div");
-    nameEl.className = "name";
-    nameEl.textContent = s.name;
-
-    const metaEl = document.createElement("div");
-    metaEl.className = "meta";
-    metaEl.textContent = `${s.desc} · ${s.duration_ms}ms`;
-
-    b.appendChild(top);
-    b.appendChild(nameEl);
-    b.appendChild(metaEl);
-    b.addEventListener("click", () => playSound(s, b));
-    grid.appendChild(b);
-  });
-}
-
-function renderHelper(kind) {
-  activeHelper = kind;
-  const info = HELPERS[kind];
-  document.getElementById("helperHint").textContent = info.hint;
-  document.getElementById("helperCode").textContent = info.code;
-  document.getElementById("copyStatus").textContent = "";
-  document.getElementById("tabGodot").classList.toggle("active", kind === "godot");
-  document.getElementById("tabUnity").classList.toggle("active", kind === "unity");
-}
-
-const searchInput = document.getElementById("searchInput");
-searchInput.addEventListener("input", (e) => {
-  searchQuery = e.target.value;
-  render();
-});
-
-document.getElementById("clearSearchBtn").addEventListener("click", () => {
-  searchQuery = "";
-  searchInput.value = "";
-  searchInput.focus();
-  render();
-});
-
-const helperDialog = document.getElementById("helperDialog");
-document.getElementById("openHelpersBtn").addEventListener("click", () => {
-  renderHelper(activeHelper);
-  if (typeof helperDialog.showModal === "function") {
-    helperDialog.showModal();
-  } else {
-    helperDialog.setAttribute("open", "");
-  }
-});
-document.getElementById("closeHelpersBtn").addEventListener("click", () => {
-  helperDialog.close();
-});
-helperDialog.addEventListener("click", (e) => {
-  if (e.target === helperDialog) helperDialog.close();
-});
-document.getElementById("tabGodot").addEventListener("click", () => renderHelper("godot"));
-document.getElementById("tabUnity").addEventListener("click", () => renderHelper("unity"));
-document.getElementById("copyCodeBtn").addEventListener("click", async () => {
-  const code = HELPERS[activeHelper].code;
-  const statusEl = document.getElementById("copyStatus");
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(code);
-      statusEl.textContent = "Copied to clipboard.";
-    } else {
-      statusEl.textContent = "Copy manually from the box above.";
-    }
-  } catch (err) {
-    statusEl.textContent = "Clipboard unavailable here — select and copy above.";
-  }
-});
-
-document.addEventListener("keydown", (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
-  const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
-    if (e.key === "Escape" && e.target.id === "searchInput") {
-      searchQuery = "";
-      e.target.value = "";
-      render();
-    }
-    return;
-  }
-  if (e.key === "Escape" && helperDialog.open) {
-    helperDialog.close();
-    return;
-  }
-  if (/^[1-9]$/.test(e.key)) {
-    const idx = parseInt(e.key, 10);
-    const pads = document.querySelectorAll(".pad");
-    if (pads[idx - 1]) pads[idx - 1].click();
-  }
-});
-
-if (SOUNDS.length > 0) {
-  updateSampleLinks(SOUNDS[0]);
-}
-render();
-</script>
+  <dialog id="helperDialog" class="helper-dialog" aria-labelledby="helperDialogTitle">
+    <div class="dialog-head">
+      <h2 id="helperDialogTitle">Drop-In Engine Helpers</h2>
+      <button id="closeHelpersBtn" class="btn close-btn" type="button" aria-label="Close helper dialog">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="dialog-tabs">
+        <button id="tabGodot" class="tab active" type="button">Godot 4 (ui_sfx.gd)</button>
+        <button id="tabUnity" class="tab" type="button">Unity (UiSfxPlayer.cs)</button>
+      </div>
+      <p id="helperHint" class="helper-hint"></p>
+      <pre class="code-block"><code id="helperCode"></code></pre>
+      <div class="dialog-foot">
+        <button id="copyCodeBtn" class="btn btn-primary" type="button">Copy Snippet</button>
+        <span id="copyStatus" class="copy-status" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+  </dialog>
 </body>
 </html>
